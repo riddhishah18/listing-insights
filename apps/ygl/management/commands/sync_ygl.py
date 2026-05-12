@@ -4,7 +4,7 @@ from apps.ygl.sync import run_sync
 
 
 class Command(BaseCommand):
-    help = "Run a full Roombae Insights sync synchronously."
+    help = "Run a full Insights sync synchronously."
 
     def handle(self, *args, **options) -> None:
         sync_run_id = run_sync(triggered_by="manual")

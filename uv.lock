@@ -576,7 +576,7 @@ wheels = [
 ]
 
 [[package]]
-name = "roombae-insights"
+name = "listing-insights"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

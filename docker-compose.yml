@@ -3,9 +3,9 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_DB: ygl
-      POSTGRES_USER: ygl
-      POSTGRES_PASSWORD: ygl
+      POSTGRES_DB: "${POSTGRES_DB:-ygl}"
+      POSTGRES_USER: "${POSTGRES_USER:-ygl}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-ygl}"
     volumes: ["pgdata:/var/lib/postgresql/data"]
     ports: ["5432:5432"]
   redis:
@@ -14,20 +14,32 @@ services:
   web:
     build: .
     env_file: .env
+    environment:
+      RUN_MIGRATIONS_ON_START: "1"
+      RUN_COLLECTSTATIC_ON_START: "1"
+      RUN_YGL_SYNC_ON_START: "${RUN_YGL_SYNC_ON_START:-0}"
     depends_on: [db, redis]
     ports: ["8000:8000"]
     volumes: [".:/app"]
   worker:
     build: .
     env_file: .env
+    environment:
+      RUN_MIGRATIONS_ON_START: "0"
+      RUN_COLLECTSTATIC_ON_START: "0"
+      RUN_YGL_SYNC_ON_START: "0"
     depends_on: [db, redis]
-    command: uv run celery -A roombae_insights worker -l info --concurrency=2
+    command: ["uv", "run", "celery", "-A", "listing_insights", "worker", "-l", "info", "--concurrency=2"]
     volumes: [".:/app"]
   beat:
     build: .
     env_file: .env
+    environment:
+      RUN_MIGRATIONS_ON_START: "0"
+      RUN_COLLECTSTATIC_ON_START: "0"
+      RUN_YGL_SYNC_ON_START: "0"
     depends_on: [db, redis]
-    command: uv run celery -A roombae_insights beat -l info
+    command: ["uv", "run", "celery", "-A", "listing_insights", "beat", "-l", "info"]
     volumes: [".:/app"]
 volumes:
   pgdata:

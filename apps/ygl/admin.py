@@ -22,7 +22,7 @@ class ListingAdmin(admin.ModelAdmin):
 @admin.action(description="Run sync now")
 def run_sync_now(modeladmin, request, queryset) -> None:
     run_full_sync.delay(triggered_by="manual")
-    messages.success(request, "Roombae Insights sync enqueued.")
+    messages.success(request, "Insights sync enqueued.")
 
 
 @admin.register(SyncRun)

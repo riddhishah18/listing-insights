@@ -3,7 +3,8 @@ services:
   web:
     ports: []
     restart: unless-stopped
-    volumes: !reset []
+    volumes: !override
+      - deploy_state:/app/.deploy-state
   worker:
     restart: unless-stopped
     volumes: !reset []
@@ -26,3 +27,4 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  deploy_state:

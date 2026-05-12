@@ -31,6 +31,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "listing_insights.middleware.NoIndexMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -39,7 +40,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = "roombae_insights.urls"
+ROOT_URLCONF = "listing_insights.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -57,8 +58,8 @@ TEMPLATES = [
         },
     }
 ]
-WSGI_APPLICATION = "roombae_insights.wsgi.application"
-ASGI_APPLICATION = "roombae_insights.asgi.application"
+WSGI_APPLICATION = "listing_insights.wsgi.application"
+ASGI_APPLICATION = "listing_insights.asgi.application"
 
 DATABASES = {"default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
 

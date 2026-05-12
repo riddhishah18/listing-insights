@@ -1,7 +1,7 @@
 [project]
-name = "roombae-insights"
+name = "listing-insights"
 version = "0.1.0"
-description = "Roombae Insights sync and analytics dashboard"
+description = "Insights sync and analytics dashboard"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "Django>=5.0,<6.0",
