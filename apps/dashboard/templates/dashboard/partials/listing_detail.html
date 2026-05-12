@@ -1,0 +1,26 @@
+<div class="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50" onclick="this.remove()">
+  <div class="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[85vh] overflow-y-auto p-6" onclick="event.stopPropagation()">
+    <div class="flex justify-between items-start mb-4">
+      <div>
+        <h2 class="text-lg font-semibold">{{ listing.street_number }} {{ listing.street_name }}{% if listing.unit %}, #{{ listing.unit }}{% endif %}</h2>
+        <div class="text-sm text-gray-500 font-mono">{{ listing.ygl_id }}</div>
+      </div>
+      <button class="text-gray-500" onclick="document.getElementById('modal').innerHTML=''">Close</button>
+    </div>
+    <dl class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm mb-6">
+      <div><dt class="text-gray-500">Status</dt><dd class="font-medium">{{ listing.status }}</dd></div>
+      <div><dt class="text-gray-500">Price</dt><dd class="font-medium">${{ listing.price }}</dd></div>
+      <div><dt class="text-gray-500">DOM anchor</dt><dd class="font-medium">{{ listing.current_cycle_started_at|date:"M j, Y" }}</dd></div>
+      <div><dt class="text-gray-500">Score</dt><dd class="font-medium">{{ listing.completeness_score }}/100</dd></div>
+    </dl>
+    <h3 class="font-semibold mb-2">Change history</h3>
+    <table class="min-w-full text-sm">
+      <thead class="text-xs text-gray-500"><tr><th class="text-left py-2">Observed</th><th class="text-left">Field</th><th class="text-left">Old</th><th class="text-left">New</th></tr></thead>
+      <tbody class="divide-y">
+        {% for change in listing.changes.all %}
+        <tr><td class="py-2">{{ change.observed_at|date:"M j, g:i A" }}</td><td>{{ change.field_name }}</td><td>{{ change.old_value }}</td><td>{{ change.new_value }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="py-3 text-gray-500">No changes logged.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,76 @@
+{% extends "dashboard/base.html" %}
+{% block content %}
+<section class="bg-white border border-gray-200 rounded-lg p-5">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div>
+      <h1 class="text-lg font-semibold">Stalest Listings</h1>
+      <div class="text-xs text-gray-500">{{ total_count }} matching listings · 100 per page</div>
+    </div>
+    <form class="flex flex-wrap items-center gap-2" method="get">
+      <select name="source_type" class="filter-select">{% for value,label in source_choices %}<option value="{{ value }}" {% if params.source_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <label class="text-xs text-gray-500 flex items-center gap-1">Min DOM
+        <input name="min_dom" type="number" min="0" step="1" value="{{ min_dom }}" class="filter-select w-24">
+      </label>
+      <label class="text-xs text-gray-500 flex items-center gap-1">Max DOM
+        <input name="max_dom" type="number" min="0" step="1" value="{{ max_dom|default_if_none:'' }}" placeholder="Any" class="filter-select w-24">
+      </label>
+      <select name="sort" class="filter-select">
+        <option value="dom_desc" {% if sort == "dom_desc" %}selected{% endif %}>DOM high to low</option>
+        <option value="dom_asc" {% if sort == "dom_asc" %}selected{% endif %}>DOM low to high</option>
+      </select>
+      <select name="price_range" class="filter-select">
+        <option value="all" {% if params.price_range == "all" or not params.price_range %}selected{% endif %}>All prices</option>
+        <option value="low" {% if params.price_range == "low" %}selected{% endif %}>≤$2,500</option>
+        <option value="mid" {% if params.price_range == "mid" %}selected{% endif %}>$2,500-4,000</option>
+        <option value="upper" {% if params.price_range == "upper" %}selected{% endif %}>$4,000-6,000</option>
+        <option value="lux" {% if params.price_range == "lux" %}selected{% endif %}>$6,000+</option>
+      </select>
+      <select name="neighborhood" class="filter-select"><option value="">All neighborhoods</option>{% for n in neighborhoods %}<option value="{{ n }}" {% if params.neighborhood == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+      <button class="bg-indigo-600 text-white rounded-md px-3 py-1.5 text-sm">Apply</button>
+    </form>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="text-xs uppercase tracking-wide text-gray-500">
+        <tr class="border-b">
+          <th class="text-left py-3 pr-4">Rank</th><th class="text-left pr-4">Listing ID</th><th class="text-left pr-4">Address</th><th class="text-left pr-4">Neighborhood</th><th class="text-right pr-4">Price</th><th class="text-right pr-4">Beds/Baths</th><th class="text-right pr-4">DOM {% if sort == "dom_asc" %}↑{% else %}↓{% endif %}</th><th class="text-left pr-4">Source type</th><th class="text-right">Score</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for row in page_obj %}
+        <tr class="hover:bg-slate-50 cursor-pointer" hx-get="{% url 'dashboard:listing_detail_modal' row.listing.id %}" hx-target="#modal" hx-swap="innerHTML">
+          <td class="py-3 pr-4 text-gray-500">{{ page_obj.start_index|add:forloop.counter0 }}</td>
+          <td class="pr-4 font-mono text-indigo-700">{{ row.listing.ygl_id }}</td>
+          <td class="pr-4">{{ row.listing.street_number }} {{ row.listing.street_name }}{% if row.listing.unit %}, #{{ row.listing.unit }}{% endif %}</td>
+          <td class="pr-4">{{ row.listing.neighborhood }}</td>
+          <td class="text-right pr-4">${{ row.listing.price|floatformat:0 }} {% if row.had_price_drop %}<span class="text-red-600 text-xs">▼</span>{% endif %}</td>
+          <td class="text-right pr-4">{{ row.listing.beds|default:"-" }}/{{ row.listing.baths|default:"-" }}</td>
+          <td class="text-right pr-4">{{ row.dom }}</td>
+          <td class="pr-4"><span class="chip src-{{ row.listing.source_type }}">{{ row.listing.get_source_type_display }}</span></td>
+          <td class="text-right">{{ row.listing.completeness_score }}/100</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="py-6 text-center text-gray-500">No stale listings match these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="flex items-center justify-between mt-4 text-sm text-gray-500">
+    <div>
+      {% if page_obj.paginator.count %}
+        Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }}
+      {% else %}
+        Showing 0
+      {% endif %}
+    </div>
+    <div class="flex gap-2">
+      {% if page_obj.has_previous %}
+        <a class="text-indigo-600" href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <a class="text-indigo-600" href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

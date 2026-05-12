@@ -1,0 +1,71 @@
+{% load static tz %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roombae Insights</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { colors: { brand: '#4f46e5' } } } }
+  </script>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@sgratzl/chartjs-chart-boxplot@4.2.4/build/index.umd.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <style>
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:#f8fafc; }
+    .tab-active { color:#4f46e5; border-bottom:2px solid #4f46e5; }
+    .chip { display:inline-flex; align-items:center; padding:2px 8px; border-radius:9999px; font-size:11px; margin:1px; }
+    .src-internal { background:#eef2ff; color:#4338ca; }
+    .src-mls { background:#ecfdf5; color:#047857; }
+    .src-direct_posting { background:#fef3c7; color:#b45309; }
+    .src-data_entry_service { background:#f5f3ff; color:#6d28d9; }
+    .src-public_info { background:#ecfeff; color:#0e7490; }
+    .activity-green { background:#10b981; }
+    .activity-yellow { background:#f59e0b; }
+    .activity-red { background:#ef4444; }
+    #map { height:380px; border-radius:8px; }
+    .filter-select { font-size:12px; padding:5px 8px; border:1px solid #e5e7eb; border-radius:6px; background:#fff; color:#374151; }
+    .seg button { padding:4px 10px; font-size:12px; background:#fff; color:#6b7280; border:1px solid #e5e7eb; }
+    .seg button.active { background:#4f46e5; color:#fff; border-color:#4f46e5; }
+  </style>
+</head>
+<body class="text-gray-800">
+<header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between">
+  <div class="flex items-center gap-8">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-md bg-brand text-white flex items-center justify-center font-bold">R</div>
+      <div>
+        <div class="font-semibold leading-tight">Roombae Insights</div>
+        <div class="text-xs text-gray-500 leading-tight">Roombae · Greater Boston</div>
+      </div>
+    </div>
+    <nav class="flex gap-6">
+      <a class="text-sm font-medium pb-3 {% if active_tab == 'overview' %}tab-active{% else %}text-gray-500 hover:text-gray-900{% endif %}" href="{% url 'dashboard:overview' %}">Market Overview</a>
+      <a class="text-sm font-medium pb-3 {% if active_tab == 'mls_agents' %}tab-active{% else %}text-gray-500 hover:text-gray-900{% endif %}" href="{% url 'dashboard:mls_agents' %}">MLS Agents</a>
+      <a class="text-sm font-medium pb-3 {% if active_tab == 'stalest' %}tab-active{% else %}text-gray-500 hover:text-gray-900{% endif %}" href="{% url 'dashboard:stalest' %}">Stalest Listings</a>
+    </nav>
+  </div>
+  <div class="flex items-center gap-4 text-xs text-gray-500">
+    <div class="flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-green-500"></span>
+      Last sync:
+      <span class="font-medium text-gray-800">{% if last_successful_sync %}{{ last_successful_sync.completed_at|localtime|date:"M j, g:i A" }}{% else %}never{% endif %}</span>
+    </div>
+    <div class="text-gray-300">|</div>
+    <div>{{ request.user.username }}</div>
+    <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="text-brand">Logout</button></form>
+  </div>
+</header>
+<main class="p-6 max-w-[1500px] mx-auto">
+  {% block content %}{% endblock %}
+</main>
+<div id="modal"></div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

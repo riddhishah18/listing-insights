@@ -1,0 +1,65 @@
+{% extends "dashboard/base.html" %}
+{% block content %}
+<section class="bg-white border border-gray-200 rounded-lg p-5">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <h1 class="text-lg font-semibold">MLS Agents</h1>
+    <form class="flex flex-wrap items-center gap-2" method="get">
+      <input name="q" value="{{ params.q }}" placeholder="Search agent or office" class="filter-select w-56">
+      <select name="min_active" class="filter-select">
+        <option value="1">Min 1 active</option><option value="5">Min 5 active</option><option value="10">Min 10 active</option><option value="20">Min 20 active</option>
+      </select>
+      <select name="activity" class="filter-select">
+        <option value="all">All activity</option><option value="active">Active ≤ 7 days</option><option value="idle">Idle 8-30 days</option><option value="stale">Stale > 30 days</option>
+      </select>
+      <select name="neighborhood" class="filter-select">
+        <option value="">All neighborhoods</option>
+        {% for neighborhood in neighborhoods %}<option value="{{ neighborhood }}">{{ neighborhood }}</option>{% endfor %}
+      </select>
+      <button class="bg-indigo-600 text-white rounded-md px-3 py-1.5 text-sm">Apply</button>
+    </form>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="text-xs uppercase tracking-wide text-gray-500">
+        <tr class="border-b">
+          <th class="text-left py-3 pr-4">Rank</th>
+          <th class="text-left pr-4">Agent name</th>
+          <th class="text-left pr-4">Office</th>
+          {% if SHOW_AGENT_CONTACT_INFO %}<th class="text-left pr-4">Agent phone</th><th class="text-left pr-4">Office phone</th>{% endif %}
+          <th class="text-right pr-4">Active</th>
+          <th class="text-right pr-4">All-time</th>
+          <th class="text-left pr-4">Neighborhoods</th>
+          <th class="text-right pr-4">Avg days to rent</th>
+          <th class="text-right pr-4">Last update</th>
+          <th class="text-center">Activity</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for row in page_obj %}
+        <tr>
+          <td class="py-3 pr-4 text-gray-500">{{ forloop.counter0|add:page_obj.start_index }}</td>
+          <td class="pr-4 font-medium">{{ row.mls_agent_name }}</td>
+          <td class="pr-4">{{ row.mls_office_name }}</td>
+          {% if SHOW_AGENT_CONTACT_INFO %}<td class="pr-4">{{ row.mls_agent_phone }}</td><td class="pr-4">{{ row.mls_office_phone }}</td>{% endif %}
+          <td class="text-right pr-4">{{ row.active_count }}</td>
+          <td class="text-right pr-4">{{ row.all_time_count }}</td>
+          <td class="pr-4">{% for n in row.neighborhoods %}<span class="chip bg-slate-100 text-slate-700">{{ n }}</span>{% endfor %}</td>
+          <td class="text-right pr-4">{{ row.avg_days_to_rent|default:"-" }}</td>
+          <td class="text-right pr-4">{{ row.last_update|date:"M j, Y" }}</td>
+          <td class="text-center"><span class="inline-block h-3 w-3 rounded-full activity-{{ row.activity_tier }}"></span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="11" class="py-6 text-center text-gray-500">No MLS agent data yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="flex justify-between items-center mt-4 text-sm text-gray-500">
+    <div>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</div>
+    <div class="flex gap-2">
+      {% if page_obj.has_previous %}<a class="text-indigo-600" href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      {% if page_obj.has_next %}<a class="text-indigo-600" href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

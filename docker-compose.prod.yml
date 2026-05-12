@@ -1,0 +1,28 @@
+version: "3.9"
+services:
+  web:
+    ports: []
+    restart: unless-stopped
+    volumes: !reset []
+  worker:
+    restart: unless-stopped
+    volumes: !reset []
+  beat:
+    restart: unless-stopped
+    volumes: !reset []
+  db:
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+volumes:
+  caddy_data:
+  caddy_config:

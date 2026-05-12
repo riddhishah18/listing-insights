@@ -1,0 +1,155 @@
+{% extends "dashboard/base.html" %}
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+  {% for kpi in kpis %}
+  <div class="bg-white p-4 rounded-lg border border-gray-200">
+    <div class="text-xs text-gray-500 uppercase tracking-wide">{{ kpi.label }}</div>
+    <div class="text-2xl font-bold mt-1">{{ kpi.value }}</div>
+    <div class="text-xs mt-1 text-gray-500">{{ kpi.delta }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-6">
+  <section class="bg-white p-5 rounded-lg border border-gray-200">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold">Listings by source — today</h2>
+      <span class="text-xs text-gray-400">active</span>
+    </div>
+    <canvas id="sourceDonut" height="220"></canvas>
+  </section>
+  <section class="bg-white p-5 rounded-lg border border-gray-200 xl:col-span-2">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+      <h2 class="font-semibold">Active listings — Greater Boston</h2>
+      <select id="mapStatus" class="filter-select">
+        <option value="">All statuses</option>
+        <option value="ONMARKET">ONMARKET only</option>
+        <option value="APP">APP only</option>
+      </select>
+    </div>
+    <div id="map"></div>
+    <div class="text-xs text-gray-400 mt-2">Showing <span id="mapVisibleCount">0</span> active listings.</div>
+  </section>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+  <section class="bg-white p-5 rounded-lg border border-gray-200">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold">New listings — by source</h2>
+      <div class="seg"><button class="active">WoW</button><button>DoD</button><button>MoM</button></div>
+    </div>
+    <canvas id="weeklyNewBar" height="180"></canvas>
+  </section>
+  <section class="bg-white p-5 rounded-lg border border-gray-200">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold">Offmarket count</h2>
+      <div class="seg"><button class="active">WoW</button><button>DoD</button><button>MoM</button></div>
+    </div>
+    <canvas id="offmarketLine" height="180"></canvas>
+  </section>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+  <section class="bg-white p-5 rounded-lg border border-gray-200">
+    <h2 class="font-semibold mb-3">% with price drop — by neighborhood</h2>
+    <canvas id="priceDropBar" height="220"></canvas>
+  </section>
+  <section class="bg-white p-5 rounded-lg border border-gray-200">
+    <h2 class="font-semibold mb-3">Days on market — distribution</h2>
+    <canvas id="domBox" height="220"></canvas>
+    <div class="text-xs text-gray-400 mt-1">DOM = (status_date or now) minus current_cycle_started_at.</div>
+  </section>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+  <section class="bg-white p-5 rounded-lg border border-gray-200">
+    <h2 class="font-semibold mb-3">Completeness distribution</h2>
+    <canvas id="completenessHist" height="200"></canvas>
+  </section>
+  <section class="bg-white p-5 rounded-lg border border-gray-200">
+    <h2 class="font-semibold mb-3">Agency leaderboard</h2>
+    <canvas id="agencyBar" height="200"></canvas>
+  </section>
+  <section class="bg-white p-5 rounded-lg border border-gray-200">
+    <h2 class="font-semibold mb-3">Application funnel</h2>
+    <div class="grid grid-cols-3 gap-2">
+      <div class="border rounded-md p-3"><div class="text-xs text-gray-500">To APP</div><div class="text-xl font-bold">{{ funnel.to_app }}</div></div>
+      <div class="border rounded-md p-3"><div class="text-xs text-gray-500">Offmarket</div><div class="text-xl font-bold">{{ funnel.to_offmarket }}</div></div>
+      <div class="border rounded-md p-3"><div class="text-xs text-gray-500">Active APP</div><div class="text-xl font-bold">{{ funnel.active_apps }}</div></div>
+    </div>
+  </section>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  <section class="bg-white p-5 rounded-lg border border-gray-200">
+    <h2 class="font-semibold mb-3">Stale active listings</h2>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="text-xs text-gray-500"><tr><th class="text-left py-2">ID</th><th class="text-left">Address</th><th class="text-right">Updated</th></tr></thead>
+        <tbody class="divide-y">
+          {% for listing in stale_active %}
+          <tr><td class="py-2 font-mono">{{ listing.ygl_id }}</td><td>{{ listing.street_number }} {{ listing.street_name }}</td><td class="text-right">{{ listing.update_date|date:"M j" }}</td></tr>
+          {% empty %}<tr><td colspan="3" class="py-4 text-gray-500">No stale active listings.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="bg-white p-5 rounded-lg border border-gray-200">
+    <h2 class="font-semibold mb-3">Price-change leaders</h2>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="text-xs text-gray-500"><tr><th class="text-left py-2">ID</th><th class="text-right">Old</th><th class="text-right">New</th><th class="text-right">Drop</th></tr></thead>
+        <tbody class="divide-y">
+          {% for row in price_leaders %}
+          <tr><td class="py-2 font-mono">{{ row.listing.ygl_id }}</td><td class="text-right">${{ row.old }}</td><td class="text-right">${{ row.new }}</td><td class="text-right text-red-600">${{ row.drop }}</td></tr>
+          {% empty %}<tr><td colspan="4" class="py-4 text-gray-500">No recent price drops.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+{{ source_today|json_script:"source-data" }}
+{{ map_markers|json_script:"map-data" }}
+{{ new_listings|json_script:"new-data" }}
+{{ price_drops|json_script:"drop-data" }}
+{{ dom_distribution|json_script:"dom-data" }}
+{{ offmarket_counts|json_script:"offmarket-data" }}
+{{ completeness_distribution|json_script:"score-data" }}
+{{ agency_leaderboard|json_script:"agency-data" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const colors = { internal:'#6366f1', mls:'#10b981', direct_posting:'#f59e0b', data_entry_service:'#8b5cf6', public_info:'#06b6d4', unknown:'#64748b' };
+const sourceData = JSON.parse(document.getElementById('source-data').textContent);
+new Chart(document.getElementById('sourceDonut'), { type:'doughnut', data:{ labels:sourceData.map(x=>x.label), datasets:[{ data:sourceData.map(x=>x.value), backgroundColor:sourceData.map(x=>colors[x.source_type] || colors.unknown) }] }, options:{ plugins:{ legend:{ position:'bottom' } } } });
+
+const markers = JSON.parse(document.getElementById('map-data').textContent);
+const map = L.map('map').setView([42.36, -71.06], 11);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution:'&copy; OpenStreetMap' }).addTo(map);
+const cluster = L.markerClusterGroup();
+markers.forEach(m => L.circleMarker([m.lat, m.lng], { radius:6, color:colors[m.source_type] || colors.unknown, fillOpacity:.7 }).bindPopup(`<strong>${m.id}</strong><br>${m.label}<br>${m.status}`).addTo(cluster));
+map.addLayer(cluster);
+document.getElementById('mapVisibleCount').textContent = markers.length;
+
+const newData = JSON.parse(document.getElementById('new-data').textContent);
+const sourceKeys = ['internal','mls','direct_posting','data_entry_service','public_info'];
+new Chart(document.getElementById('weeklyNewBar'), { type:'bar', data:{ labels:newData.map(x=>x.period), datasets:sourceKeys.map(k=>({ label:k, data:newData.map(x=>x[k] || 0), backgroundColor:colors[k], stack:'s' })) }, options:{ scales:{ x:{ stacked:true }, y:{ stacked:true, beginAtZero:true } } } });
+
+const offData = JSON.parse(document.getElementById('offmarket-data').textContent);
+new Chart(document.getElementById('offmarketLine'), { type:'line', data:{ labels:offData.map(x=>x.period), datasets:[{ label:'Offmarket', data:offData.map(x=>x.count), borderColor:'#4f46e5', tension:.25 }] }, options:{ scales:{ y:{ beginAtZero:true } } } });
+
+const dropData = JSON.parse(document.getElementById('drop-data').textContent);
+new Chart(document.getElementById('priceDropBar'), { type:'bar', data:{ labels:dropData.map(x=>x.neighborhood), datasets:[{ label:'% price drop', data:dropData.map(x=>x.pct), backgroundColor:'#ef4444' }] }, options:{ indexAxis:'y', scales:{ x:{ beginAtZero:true } } } });
+
+const domData = JSON.parse(document.getElementById('dom-data').textContent);
+new Chart(document.getElementById('domBox'), { type:'boxplot', data:{ labels:domData.map(x=>x.neighborhood), datasets:[{ label:'DOM days', data:domData.map(x=>x.values), backgroundColor:'#eef2ff', borderColor:'#4f46e5' }] } });
+
+const scoreData = JSON.parse(document.getElementById('score-data').textContent);
+new Chart(document.getElementById('completenessHist'), { type:'bar', data:{ labels:scoreData.map(x=>x.bucket), datasets:[{ label:'Listings', data:scoreData.map(x=>x.count), backgroundColor:'#10b981' }] }, options:{ scales:{ y:{ beginAtZero:true } } } });
+
+const agencyData = JSON.parse(document.getElementById('agency-data').textContent);
+new Chart(document.getElementById('agencyBar'), { type:'bar', data:{ labels:agencyData.map(x=>x.agency), datasets:[{ label:'Active', data:agencyData.map(x=>x.active_count), backgroundColor:'#6366f1' }] }, options:{ indexAxis:'y', scales:{ x:{ beginAtZero:true } } } });
+</script>
+{% endblock %}
